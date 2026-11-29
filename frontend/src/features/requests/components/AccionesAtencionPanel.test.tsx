@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render as rtlRender, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RequestDetail } from '@/api/seguimiento'
 import { AccionesAtencionPanel } from './AccionesAtencionPanel'
@@ -13,6 +15,13 @@ vi.mock('@/features/auth/auth-context', () => ({
     logout: vi.fn(),
   }),
 }))
+
+// El panel monta acciones que usan React Query.
+function render(ui: ReactElement) {
+  return rtlRender(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+  )
+}
 
 const REQUEST = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -35,6 +44,12 @@ describe('AccionesAtencionPanel', () => {
     render(<AccionesAtencionPanel request={REQUEST} />)
 
     expect(screen.getByRole('region', { name: 'Atención' })).toBeInTheDocument()
+  })
+
+  it('monta la acción Resolver', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(screen.getByRole('button', { name: 'Resolver' })).toBeInTheDocument()
   })
 
   it('no se muestra a un solicitante', () => {
