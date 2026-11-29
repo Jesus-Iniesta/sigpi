@@ -1,7 +1,10 @@
 import type { RequestDetail } from '@/api/seguimiento'
 import { useAuth } from '@/features/auth/auth-context'
-import { ResolverDialog } from '@/features/requests/components/ResolverDialog'
 import { puedeAtender } from '@/features/requests/estados-atencion'
+import { DiagnosticoForm } from './DiagnosticoForm'
+import { IniciarAtencionButton } from './IniciarAtencionButton'
+import { ReanudarButton } from './ReanudarButton'
+import { ResolverDialog } from './ResolverDialog'
 
 type AccionesAtencionPanelProps = {
   request: RequestDetail
@@ -26,8 +29,11 @@ export function AccionesAtencionPanel({ request }: AccionesAtencionPanelProps) {
       </h2>
       {/* La clave reinicia el estado de las acciones al cambiar de solicitud. */}
       <div key={request.id} className="mt-4 flex flex-wrap gap-3">
-        {/* Acciones: S5-16 a S5-20 */}
+        <IniciarAtencionButton request={request} />
+        <DiagnosticoForm request={request} />
         <ResolverDialog request={request} />
+        <ReanudarButton request={request} />
+        {/* Acciones: S5-20 */}
       </div>
     </section>
   )

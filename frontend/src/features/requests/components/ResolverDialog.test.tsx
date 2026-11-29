@@ -18,6 +18,10 @@ vi.mock('@/api/seguimiento', () => ({
   getRequestDetail: vi.fn(),
   getRequestLog: vi.fn(),
   resolverSolicitud: vi.fn(),
+  // Las demás acciones del panel, que esta prueba no usa.
+  iniciarAtencion: vi.fn(),
+  registrarDiagnostico: vi.fn(),
+  reanudarSolicitud: vi.fn(),
 }))
 vi.mock('@/features/auth/auth-context', () => ({
   useAuth: () => ({

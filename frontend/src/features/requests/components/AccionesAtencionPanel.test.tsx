@@ -16,17 +16,17 @@ vi.mock('@/features/auth/auth-context', () => ({
   }),
 }))
 
-// El panel monta acciones que usan React Query.
+const REQUEST = {
+  id: '11111111-1111-4111-8111-111111111111',
+  status: 'assigned',
+} as RequestDetail
+
+// Las acciones usan React Query, así que el panel necesita su proveedor.
 function render(ui: ReactElement) {
   return rtlRender(
     <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
   )
 }
-
-const REQUEST = {
-  id: '11111111-1111-4111-8111-111111111111',
-  status: 'assigned',
-} as RequestDetail
 
 beforeEach(() => {
   authState.roles = ['support_agent']
@@ -37,6 +37,14 @@ describe('AccionesAtencionPanel', () => {
     render(<AccionesAtencionPanel request={REQUEST} />)
 
     expect(screen.getByRole('region', { name: 'Atención' })).toBeInTheDocument()
+  })
+
+  it('monta el botón «Iniciar atención» si la solicitud está asignada', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Iniciar atención' }),
+    ).toBeInTheDocument()
   })
 
   it.each(['administrator', 'service_manager'])('se muestra a %s', (role) => {
@@ -58,6 +66,32 @@ describe('AccionesAtencionPanel', () => {
 
     expect(
       screen.queryByRole('region', { name: 'Atención' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('monta la acción de diagnóstico', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Registrar diagnóstico' }),
+    ).toBeInTheDocument()
+  })
+
+  it('muestra «Reanudar» solo con la solicitud «En espera»', () => {
+    const { rerender } = render(
+      <AccionesAtencionPanel request={{ ...REQUEST, status: 'waiting' }} />,
+    )
+    expect(screen.getByRole('button', { name: 'Reanudar' })).toBeInTheDocument()
+
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <AccionesAtencionPanel
+          request={{ ...REQUEST, status: 'in_progress' }}
+        />
+      </QueryClientProvider>,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Reanudar' }),
     ).not.toBeInTheDocument()
   })
 })
