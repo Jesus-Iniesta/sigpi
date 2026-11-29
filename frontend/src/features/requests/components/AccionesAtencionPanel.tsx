@@ -1,6 +1,7 @@
 import type { RequestDetail } from '@/api/seguimiento'
 import { useAuth } from '@/features/auth/auth-context'
 import { puedeAtender } from '@/features/requests/estados-atencion'
+import { CerrarSolicitudAccion } from './CerrarSolicitudDialog'
 import { DiagnosticoForm } from './DiagnosticoForm'
 import { IniciarAtencionButton } from './IniciarAtencionButton'
 import { ReanudarButton } from './ReanudarButton'
@@ -33,7 +34,7 @@ export function AccionesAtencionPanel({ request }: AccionesAtencionPanelProps) {
         <DiagnosticoForm request={request} />
         <ResolverDialog request={request} />
         <ReanudarButton request={request} />
-        {/* Acciones: S5-20 */}
+        <CerrarSolicitudAccion request={request} />
       </div>
     </section>
   )
