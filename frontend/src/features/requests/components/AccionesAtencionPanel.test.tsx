@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render as rtlRender, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RequestDetail } from '@/api/seguimiento'
 import { AccionesAtencionPanel } from './AccionesAtencionPanel'
@@ -19,6 +21,13 @@ const REQUEST = {
   status: 'assigned',
 } as RequestDetail
 
+// Las acciones usan React Query, así que el panel necesita su proveedor.
+function render(ui: ReactElement) {
+  return rtlRender(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+  )
+}
+
 beforeEach(() => {
   authState.roles = ['support_agent']
 })
@@ -28,6 +37,14 @@ describe('AccionesAtencionPanel', () => {
     render(<AccionesAtencionPanel request={REQUEST} />)
 
     expect(screen.getByRole('region', { name: 'Atención' })).toBeInTheDocument()
+  })
+
+  it('monta el botón «Iniciar atención» si la solicitud está asignada', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Iniciar atención' }),
+    ).toBeInTheDocument()
   })
 
   it.each(['administrator', 'service_manager'])('se muestra a %s', (role) => {
