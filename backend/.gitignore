@@ -5,3 +5,7 @@ __pycache__/
 .ruff_cache/
 .env
 *.sqlite3
+
+# Cobertura de pruebas (pytest --cov)
+.coverage
+coverage.xml
