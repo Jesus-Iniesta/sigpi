@@ -12,12 +12,12 @@ solicitudes de soporte técnico de la comunidad universitaria, las clasifica
 automáticamente, calcula su prioridad y las asigna al técnico más adecuado. Este manual
 explica cómo usar el sistema en el día a día y está dividido en dos guías:
 
-- **Guía del técnico** (rol *Agente de soporte*): consultar y atender las solicitudes,
-  usar *Mi bandeja*, poner una solicitud en espera, revisar clasificaciones y leer los
-  avisos.
+- **Guía del técnico** (rol *Agente de soporte*): consultar las solicitudes, usar
+  *Mi bandeja*, atenderlas desde el inicio hasta el cierre, ponerlas en espera y
+  reanudarlas, revisar clasificaciones y leer los avisos.
 - **Guía del administrador** (rol *Administrador*): asignar técnicos, consultar los
-  indicadores y exportarlos a CSV, administrar el clasificador y mantener el catálogo de
-  categorías.
+  indicadores y exportarlos a CSV, administrar el clasificador, mantener el catálogo de
+  categorías y consultar la auditoría.
 
 Las capturas de pantalla corresponden a la versión actual de la rama principal del
 repositorio y se tomaron con datos de ejemplo; los nombres, folios y cifras son
@@ -40,9 +40,14 @@ descrita aquí no aparece, tu cuenta no tiene ese permiso: pídeselo al administ
 | Usuarios            |         | ✔             | Alta y edición de cuentas                              |
 | Clasificador        |         | ✔             | Estado, umbral y reentrenamiento del modelo            |
 | Indicadores         |         | ✔             | Reportes del periodo y exportación CSV                 |
+| Auditoría           |         | ✔             | Registro de los cambios administrativos                |
 
 El rol *Jefe de servicio* ve, además de lo del técnico, la opción **Indicadores** y el
 interruptor *Ver todo el equipo* en *Mi bandeja*.
+
+El rol *Auditor* es de solo consulta: ve **Auditoría** y las pantallas de consulta
+(**Resumen**, la lista de **Solicitudes**, **Catálogo** y **Tickets**), pero no abre el
+detalle de atención ni puede atender, asignar o modificar nada.
 
 ## Iniciar y cerrar sesión
 
@@ -139,6 +144,8 @@ El detalle reúne toda la información de una solicitud:
 - **Técnico asignado** y **Asignar técnico:** quién atiende la solicitud y por qué se le
   eligió (ver la [guía del administrador](#asignar-un-técnico)).
 - **Diagnóstico y solución:** lo que se registró al atender la solicitud.
+- **Atención:** los botones para atender la solicitud (ver
+  [Atender una solicitud](#atender-una-solicitud)).
 - **Bitácora:** el historial completo de acciones, con fecha, autor y cambio de estado.
   Tus propias acciones aparecen como *Tú*.
 
@@ -146,6 +153,50 @@ El detalle reúne toda la información de una solicitud:
 
 Si la solicitud está **Por verificar**, un aviso amarillo indica que el solicitante aún
 no se ha localizado; consulta la bitácora para ver el motivo.
+
+## Atender una solicitud
+
+Las acciones de atención están en el panel **Atención** del detalle de la solicitud.
+Cada botón aparece solo cuando el estatus de la solicitud lo permite, así que en cada
+momento ves únicamente lo que puedes hacer. Todas las acciones quedan en la
+**Bitácora** con la fecha y tu nombre.
+
+![Panel «Atención» en el detalle de una solicitud en proceso.](img/manual/18-atencion.png)
+
+Sigue estos pasos en orden:
+
+1. **Iniciar atención.** Aparece cuando la solicitud está *Asignada*. Púlsalo al empezar
+   a trabajar en ella. La solicitud pasa a *En proceso*, se guarda la hora de la
+   *primera respuesta* y la bitácora anota *Atención iniciada*. El reloj del SLA sigue
+   corriendo.
+2. **Registrar diagnóstico.** Aparece en *Asignada*, *En proceso* y *En espera*. Pulsa
+   el botón, escribe qué encontraste y pulsa **Guardar diagnóstico**. El estatus no
+   cambia y el reloj del SLA tampoco. La bitácora anota *Diagnóstico registrado*. Si ya
+   hay un diagnóstico, el botón dice **Editar diagnóstico**: al guardarlo, la bitácora
+   anota *Diagnóstico actualizado* y conserva la versión anterior.
+3. **Marcar en espera y Reanudar** (opcional). Si no puedes avanzar por una causa
+   ajena, pon la solicitud en espera y reanúdala cuando se resuelva la causa. Lo
+   explica la [sección siguiente](#poner-una-solicitud-en-espera).
+4. **Resolver.** Aparece en *Asignada* y *En proceso*. Se abre el cuadro *Resolver
+   solicitud*:
+   - Escribe la **Solución aplicada** (es obligatoria).
+   - Si aún no registraste el diagnóstico, el cuadro también te lo pide.
+   - Pulsa **Resolver solicitud**.
+
+   La solicitud pasa a *Resuelta*, **el reloj del SLA se detiene** y se calcula el
+   *tiempo efectivo de resolución* (sin contar el tiempo en espera). La bitácora anota
+   *Solicitud resuelta* con la solución y el tiempo, y verás el mensaje *«Solicitud
+   resuelta. Se pidió al solicitante confirmar la solución.»*
+5. **Cerrar solicitud.** Aparece cuando la solicitud está *Resuelta*. Úsalo solo cuando
+   el solicitante ya confirmó la solución por otro medio (por teléfono o en persona).
+   En el cuadro *Cerrar solicitud* puedes escribir **Notas** (opcional, hasta 500
+   caracteres) y pulsa **Confirmar cierre**. La solicitud pasa a *Cerrada*, se guarda
+   la fecha de cierre y la bitácora anota *Solicitud confirmada* con tus notas. El
+   reloj del SLA ya estaba detenido desde que la resolviste.
+
+Si el servidor rechaza una acción (por ejemplo, porque otra persona cambió el estatus
+mientras tanto), verás un mensaje de error junto al botón o dentro del cuadro. Recarga
+el detalle y revisa el estatus actual.
 
 ## Poner una solicitud en espera
 
@@ -160,16 +211,23 @@ detiene**.
    - *Esperando insumo externo*
    - *Esperando información del solicitante*
    - *Otro (especificar)*: en este caso es obligatorio describir el motivo.
-4. Pulsa **Guardar espera**. La solicitud cambia a *En espera* y la acción queda en la
-   bitácora.
+4. Pulsa **Guardar espera**. La solicitud cambia a *En espera* y la bitácora anota
+   *Reloj del SLA suspendido* con el motivo.
 
 ![Cuadro «Motivo de espera».](img/manual/05-espera.png)
 
-> **Nota sobre la versión actual.** El servidor ya registra el diagnóstico, el inicio de
-> la atención, la resolución y la reanudación de una espera, y esos datos se ven en el
-> detalle y en la bitácora. Sin embargo, en esta versión la interfaz todavía no tiene
-> botones para esas acciones; por ahora solo **Marcar en espera** se hace desde la
-> pantalla.
+Mientras la solicitud está en espera puedes seguir registrando o editando el
+diagnóstico, pero no puedes resolverla.
+
+**Reanudar la atención.** El botón **Reanudar** aparece en dos lugares cuando la
+solicitud está *En espera*: en la columna *Acciones* de **Solicitudes** y en el panel
+**Atención** del detalle.
+
+1. Pulsa **Reanudar**. Se abre el cuadro *Reanudar atención*.
+2. Pulsa **Sí, reanudar** (o **Cancelar** para dejarla en espera).
+3. La solicitud vuelve a *En proceso*, **el reloj del SLA vuelve a correr** y la
+   bitácora anota *Reloj del SLA reanudado*. El tiempo que estuvo en espera no cuenta
+   para el SLA.
 
 ## Registro asistido
 
@@ -393,6 +451,39 @@ Para cambiar el perfil operativo de un técnico:
 Estos datos alimentan directamente el puntaje de asignación: un técnico sin
 especialidades ni turno difícilmente aparecerá como sugerido.
 
+## Consultar la auditoría
+
+La opción **Auditoría** muestra el registro de los cambios administrativos: altas,
+ediciones y desactivaciones de usuarios, altas en el catálogo, cambios en la
+configuración de los técnicos, acuerdos de SLA nuevos, ajustes del umbral,
+reentrenamientos del clasificador y correcciones de clasificación. Es de solo lectura:
+nadie puede editar ni borrar un registro. La ven el administrador y el rol *Auditor*.
+
+![Pantalla «Auditoría» con un registro desplegado.](img/manual/19-auditoria.png)
+
+**Cómo leerla**
+
+- Cada fila muestra la **Fecha**, la **Acción**, la **Entidad** (el tipo de dato que
+  cambió, por ejemplo `user` o `app_setting`), su **Identificador**, el **Usuario** que
+  hizo el cambio y su **IP**. Si el cambio lo hizo el propio sistema, el usuario aparece
+  como *Sistema*.
+- Los registros se listan del más antiguo al más reciente.
+- Pulsa la flecha al inicio de una fila para ver los **Valores anteriores** y los
+  **Valores nuevos** del cambio. Vuelve a pulsarla para ocultarlos.
+
+**Filtrar**
+
+1. Escribe el **Tipo de entidad** (la lista sugiere los tipos que ya aparecen) o el
+   **Identificador** de un elemento concreto.
+2. Pulsa **Buscar**.
+3. Pulsa **Limpiar filtros** para volver a ver todos los registros.
+
+Si ningún registro coincide, verás *«No hay registros de auditoría con estos
+filtros.»*
+
+Las acciones de atención de una solicitud (iniciar, diagnosticar, resolver, cerrar)
+no van aquí: se consultan en la **Bitácora** del detalle de la solicitud.
+
 <div class="salto"></div>
 
 # Preguntas frecuentes
@@ -406,6 +497,15 @@ La bandeja solo muestra solicitudes abiertas que tienes asignadas. Las *Resuelta
 
 **¿Por qué no aparece el botón *Marcar en espera*?**
 Solo se ofrece para solicitudes *Asignada* o *En proceso*.
+
+**¿Por qué no aparece el botón *Resolver*?**
+La solicitud está *En espera*. Primero pulsa **Reanudar** (en **Solicitudes** o en el
+detalle) y después **Resolver**. Tampoco aparece si la solicitud ya está *Resuelta* o
+*Cerrada*.
+
+**El solicitante confirmó la solución por teléfono. ¿Cómo cierro la solicitud?**
+Abre el detalle de la solicitud *Resuelta* y pulsa **Cerrar solicitud**. Anota en
+*Notas* cómo confirmó y pulsa **Confirmar cierre**.
 
 **«Proponer técnico» no devuelve candidatos.**
 Ningún técnico activo cumple los criterios para la categoría. Revisa en **Catálogo →
