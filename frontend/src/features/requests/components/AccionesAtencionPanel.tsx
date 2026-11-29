@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import { puedeAtender } from '@/features/requests/estados-atencion'
 import { DiagnosticoForm } from './DiagnosticoForm'
 import { IniciarAtencionButton } from './IniciarAtencionButton'
+import { ReanudarButton } from './ReanudarButton'
 
 type AccionesAtencionPanelProps = {
   request: RequestDetail
@@ -29,7 +30,8 @@ export function AccionesAtencionPanel({ request }: AccionesAtencionPanelProps) {
       <div key={request.id} className="mt-4 flex flex-wrap gap-3">
         <IniciarAtencionButton request={request} />
         <DiagnosticoForm request={request} />
-        {/* Acciones: S5-18 a S5-20 */}
+        <ReanudarButton request={request} />
+        {/* Acciones: S5-18 y S5-20 */}
       </div>
     </section>
   )

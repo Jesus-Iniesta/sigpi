@@ -70,4 +70,22 @@ describe('AccionesAtencionPanel', () => {
       screen.getByRole('button', { name: 'Registrar diagnóstico' }),
     ).toBeInTheDocument()
   })
+
+  it('muestra «Reanudar» solo con la solicitud «En espera»', () => {
+    const { rerender } = render(
+      <AccionesAtencionPanel request={{ ...REQUEST, status: 'waiting' }} />,
+    )
+    expect(screen.getByRole('button', { name: 'Reanudar' })).toBeInTheDocument()
+
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <AccionesAtencionPanel
+          request={{ ...REQUEST, status: 'in_progress' }}
+        />
+      </QueryClientProvider>,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Reanudar' }),
+    ).not.toBeInTheDocument()
+  })
 })

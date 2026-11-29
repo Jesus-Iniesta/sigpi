@@ -7,6 +7,7 @@ import { putRequestOnHold, type RequestSummary } from '@/api/solicitudes'
 import type { Priority, WaitReason } from '@/api/types'
 import { useAuth } from '@/features/auth/auth-context'
 import { EsperaDialog } from '@/features/requests/components/EsperaDialog'
+import { ReanudarButton } from '@/features/requests/components/ReanudarButton'
 import { Button } from '@/shared/ui/button'
 import { ErrorAlert } from '@/shared/ui/error-alert'
 import {
@@ -265,6 +266,7 @@ export function RequestsPage() {
                             Marcar en espera
                           </Button>
                         )}
+                        <ReanudarButton request={request} variant="ghost" />
                       </td>
                     )}
                   </tr>
