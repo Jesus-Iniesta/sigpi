@@ -54,6 +54,12 @@ describe('AccionesAtencionPanel', () => {
     expect(screen.getByRole('region', { name: 'Atención' })).toBeInTheDocument()
   })
 
+  it('monta la acción Resolver', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(screen.getByRole('button', { name: 'Resolver' })).toBeInTheDocument()
+  })
+
   it('no se muestra a un solicitante', () => {
     authState.roles = ['requester']
     render(<AccionesAtencionPanel request={REQUEST} />)

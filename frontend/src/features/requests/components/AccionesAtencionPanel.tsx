@@ -4,6 +4,7 @@ import { puedeAtender } from '@/features/requests/estados-atencion'
 import { DiagnosticoForm } from './DiagnosticoForm'
 import { IniciarAtencionButton } from './IniciarAtencionButton'
 import { ReanudarButton } from './ReanudarButton'
+import { ResolverDialog } from './ResolverDialog'
 
 type AccionesAtencionPanelProps = {
   request: RequestDetail
@@ -30,8 +31,9 @@ export function AccionesAtencionPanel({ request }: AccionesAtencionPanelProps) {
       <div key={request.id} className="mt-4 flex flex-wrap gap-3">
         <IniciarAtencionButton request={request} />
         <DiagnosticoForm request={request} />
+        <ResolverDialog request={request} />
         <ReanudarButton request={request} />
-        {/* Acciones: S5-18 y S5-20 */}
+        {/* Acciones: S5-20 */}
       </div>
     </section>
   )
