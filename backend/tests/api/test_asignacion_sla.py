@@ -40,7 +40,7 @@ from app.models.sla import ServiceLevelAgreement, ServiceLevelVersion
 from app.services.clasificacion_service import ClasificacionService
 from app.services.sla_monitor_service import SlaMonitorService, registrar_en_log
 from app.services.sla_service import ACCION_SIN_ACUERDO, SlaService, as_utc
-from app.services.solicitud_service import ACCION_CLASIFICACION
+from app.services.solicitud_service import ACCION_ALTA_PORTAL, ACCION_CLASIFICACION
 
 VIGENCIA = datetime(2026, 1, 1, tzinfo=UTC)
 # Minutos de resolución del predeterminado por prioridad; los de «Redes» son distintos
@@ -309,7 +309,7 @@ def test_resultado_estatus_y_version_se_confirman_en_una_sola_transaccion(con_ac
         )
     ).all()
     assert resultados == []
-    assert _bitacora(con_acuerdo, datos["id"]) == []
+    assert [log.action for log in _bitacora(con_acuerdo, datos["id"])] == [ACCION_ALTA_PORTAL]
 
 
 # --- corrección ------------------------------------------------------------------------
@@ -340,9 +340,13 @@ def test_sin_acuerdo_vigente_el_alta_no_falla_y_queda_sin_version(sin_acuerdo, c
     request = _solicitud(sin_acuerdo, datos["id"])
     assert request.service_level_version_id is None
     logs = _bitacora(sin_acuerdo, datos["id"])
-    assert [log.action for log in logs] == [ACCION_CLASIFICACION, ACCION_SIN_ACUERDO]
-    assert logs[1].author_id == sin_acuerdo.ids["solicitante"]
-    assert "P1" in logs[1].notes
+    assert [log.action for log in logs] == [
+        ACCION_ALTA_PORTAL,
+        ACCION_CLASIFICACION,
+        ACCION_SIN_ACUERDO,
+    ]
+    assert logs[2].author_id == sin_acuerdo.ids["solicitante"]
+    assert "P1" in logs[2].notes
     assert any(r.getMessage() == "sla_sin_version_vigente" for r in caplog.records)
 
     detalle = sin_acuerdo.como("requester").get(f"/mis-solicitudes/{datos['folio']}")

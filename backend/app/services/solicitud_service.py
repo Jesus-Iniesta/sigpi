@@ -46,6 +46,7 @@ from app.services.sla_service import SlaService
 logger = get_logger("solicitudes")
 
 ACCION_CLASIFICACION = "Clasificación automática"
+ACCION_ALTA_PORTAL = "Solicitud registrada en el portal"
 
 _CHANNEL_LABELS = {
     RequestChannel.PHONE: "por teléfono",
@@ -82,7 +83,10 @@ class SolicitudService:
     async def create_request(
         self, payload: RequestCreate, registered_by_id: uuid.UUID | None = None
     ) -> Request:
-        request = await self._register(payload)
+        log = RequestLog(
+            author_id=registered_by_id, previous_status=None, action=ACCION_ALTA_PORTAL
+        )
+        request = await self._register(payload, log)
         await self._clasificar(request, registered_by_id, conservar_niveles=False)
         request = await self._confirmar_alta(request)
         return await self._asignar_si_critica(request, registered_by_id)
@@ -248,11 +252,13 @@ class SolicitudService:
             self._prioridad.aplicar(request)
         except PrioridadInvalidaError as exc:
             raise SolicitudValidationError(str(exc)) from exc
-        if log is not None:
+        if log is not None and log.author_id is None and request.requester_id is not None:
+            log.author_id = request.requester_id  # alta sin quien registra: firma el solicitante
+        if log is not None and log.author_id is not None:
             log.new_status = request.status
             if requester is None and payload.requester_institutional_id is not None:
                 note = await self._unverified_note(payload.requester_institutional_id)
-                log.notes = f"{log.notes} {note}"
+                log.notes = f"{log.notes} {note}" if log.notes else note
             request.logs.append(log)
         # Sin confirmar: el alta se confirma completa, con su clasificación y su aviso.
         self._session.add(request)
