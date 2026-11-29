@@ -21,6 +21,7 @@ const REQUEST = {
   status: 'assigned',
 } as RequestDetail
 
+// Las acciones usan React Query, así que el panel necesita su proveedor.
 function render(ui: ReactElement) {
   return rtlRender(
     <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
@@ -36,6 +37,14 @@ describe('AccionesAtencionPanel', () => {
     render(<AccionesAtencionPanel request={REQUEST} />)
 
     expect(screen.getByRole('region', { name: 'Atención' })).toBeInTheDocument()
+  })
+
+  it('monta el botón «Iniciar atención» si la solicitud está asignada', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Iniciar atención' }),
+    ).toBeInTheDocument()
   })
 
   it.each(['administrator', 'service_manager'])('se muestra a %s', (role) => {
