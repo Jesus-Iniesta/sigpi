@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render as rtlRender, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RequestDetail } from '@/api/seguimiento'
 import { AccionesAtencionPanel } from './AccionesAtencionPanel'
@@ -18,6 +20,12 @@ const REQUEST = {
   id: '11111111-1111-4111-8111-111111111111',
   status: 'assigned',
 } as RequestDetail
+
+function render(ui: ReactElement) {
+  return rtlRender(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+  )
+}
 
 beforeEach(() => {
   authState.roles = ['support_agent']
@@ -44,5 +52,13 @@ describe('AccionesAtencionPanel', () => {
     expect(
       screen.queryByRole('region', { name: 'Atención' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('monta la acción de diagnóstico', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Registrar diagnóstico' }),
+    ).toBeInTheDocument()
   })
 })
