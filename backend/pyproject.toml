@@ -8,3 +8,12 @@ target-version = "py314"
 
 [tool.ruff.lint]
 extend-ignore = ["F821", "UP037", "B008"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/seeds/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

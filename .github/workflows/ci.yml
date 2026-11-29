@@ -55,7 +55,7 @@ jobs:
       - name: Migraciones (alembic upgrade head)
         run: alembic upgrade head
       - name: pytest
-        run: pytest -q -rs
+        run: pytest -q -rs --cov=app --cov-report=term --cov-report=xml
 
   frontend:
     name: Frontend (eslint + tsc + build)
@@ -79,7 +79,7 @@ jobs:
         run: pnpm run lint
       - name: Formato (Prettier)
         run: pnpm run format:check
-      - name: Pruebas (Vitest)
-        run: pnpm run test
+      - name: Pruebas con cobertura (Vitest)
+        run: pnpm run test:coverage
       - name: Compilar (tsc + vite build)
         run: pnpm run build
