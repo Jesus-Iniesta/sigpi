@@ -39,7 +39,7 @@ from app.models.organization import OrganizationalUnit
 from app.models.request import Request, RequestLog
 from app.services.clasificacion_service import ClasificacionService
 from app.services.sla_service import ACCION_SIN_ACUERDO
-from app.services.solicitud_service import ACCION_CLASIFICACION
+from app.services.solicitud_service import ACCION_ALTA_PORTAL, ACCION_CLASIFICACION
 
 TEXTO_CLARO = {
     "title": "No hay internet",
@@ -244,8 +244,15 @@ def test_la_clasificacion_se_confirma_y_deja_entrada_en_la_bitacora(cliente):
     assert request.priority is not None
     assert len(resultados) == 1
     # Este entorno no tiene acuerdo de nivel de servicio: la bitácora lo registra (S4-13).
-    assert [log.action for log in logs] == [ACCION_CLASIFICACION, ACCION_SIN_ACUERDO]
-    entrada = logs[0]
+    assert [log.action for log in logs] == [
+        ACCION_ALTA_PORTAL,
+        ACCION_CLASIFICACION,
+        ACCION_SIN_ACUERDO,
+    ]
+    alta = logs[0]
+    assert alta.author_id == cliente.ids["solicitante"]
+    assert (alta.previous_status, alta.new_status) == (None, RequestStatus.REGISTERED)
+    entrada = logs[1]
     assert entrada.author_id == cliente.ids["solicitante"]
     assert entrada.previous_status == RequestStatus.REGISTERED
     assert entrada.new_status == RequestStatus.CLASSIFIED
@@ -277,7 +284,8 @@ def test_un_alta_con_confianza_baja_queda_por_revisar_y_aparece_en_la_cola(clien
     _request, logs, resultados = _leer(cliente.maker, datos["id"])
     assert len(resultados) == 1
     assert [(log.action, log.new_status) for log in logs] == [
-        (ACCION_CLASIFICACION, RequestStatus.PENDING_REVIEW)
+        (ACCION_ALTA_PORTAL, RequestStatus.REGISTERED),
+        (ACCION_CLASIFICACION, RequestStatus.PENDING_REVIEW),
     ]
 
 
@@ -312,7 +320,8 @@ def test_si_el_clasificador_falla_el_alta_responde_201_y_queda_registrada(client
     assert datos["classification_confidence"] is None
     request, logs, resultados = _leer(cliente.maker, datos["id"])
     assert request.status == RequestStatus.REGISTERED
-    assert logs == [] and resultados == []
+    # Solo queda el alta: la clasificación fallida no deja entrada ni resultado.
+    assert [log.action for log in logs] == [ACCION_ALTA_PORTAL] and resultados == []
     assert any(r.getMessage() == "clasificacion_fallida" for r in caplog.records)
 
 

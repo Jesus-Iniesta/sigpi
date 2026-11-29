@@ -517,7 +517,11 @@ def test_ciclo_completo_alta_iniciar_resolver_consultar_y_confirmar_cierra_la_so
     assert detalle["technician"] == "Tomás Técnico"
     assert detalle["resolved_at"] is not None
     assert detalle["closed_at"] is None
-    assert [e["action"] for e in detalle["log"]] == ["Atención iniciada", "Solicitud resuelta"]
+    assert [e["action"] for e in detalle["log"]] == [
+        "Solicitud registrada en el portal",
+        "Atención iniciada",
+        "Solicitud resuelta",
+    ]
 
     confirmacion = solicitante.post(f"/mis-solicitudes/{folio}/confirmar", json={})
     assert confirmacion.status_code == 200, confirmacion.text

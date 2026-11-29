@@ -16,8 +16,7 @@ Escenario A. Camino feliz (el clasificador está seguro, 90 %)
   8. La persona solicitante confirma que la solución funcionó y la solicitud se cierra.
   9. La bitácora muestra, en orden y con su autor, el alta, la clasificación, la
      asignación, el inicio, el diagnóstico, la espera, la reanudación, la resolución y el
-     cierre. (Hoy el alta por el portal no deja entrada propia: se ve como el estado
-     previo, «Registrada», de la clasificación; ver issue #110.)
+     cierre.
  10. La persona solicitante recibió los avisos de alta, resolución y cierre.
 
 Escenario B. Revisión manual (el clasificador duda, 60 %)
@@ -147,14 +146,13 @@ def test_escenario_a_camino_feliz_de_punta_a_punta(cliente):
     # 9. Bitácora en orden, cada entrada con su autor.
     bitacora = cliente.como("tecnico").get(f"/solicitudes/{request_id}/bitacora")
     assert bitacora.status_code == 200, bitacora.text
-    #    El alta por el portal aún no escribe su propia entrada (el registro asistido sí):
-    #    queda registrada como el estado previo («registered») de la clasificación (#110).
     solicitante, tecnico = str(ids["solicitante"]), str(ids["tecnico"])
     entradas = [
         (e["action"], e["author_id"], e["previous_status"], e["new_status"])
         for e in bitacora.json()
     ]
     assert entradas == [
+        ("Solicitud registrada en el portal", solicitante, None, "registered"),
         ("Clasificación automática", solicitante, "registered", "classified"),
         ("Asignación automática", solicitante, "classified", "assigned"),
         ("Atención iniciada", tecnico, "assigned", "in_progress"),
@@ -240,13 +238,19 @@ def test_escenario_b_revision_manual_y_cierre_por_el_tecnico(cliente):
     bitacora = cliente.como("tecnico").get(f"/solicitudes/{request_id}/bitacora")
     assert bitacora.status_code == 200, bitacora.text
     jefe, tecnico = str(ids["jefe"]), str(ids["tecnico"])
-    assert [(e["action"], e["author_id"], e["new_status"]) for e in bitacora.json()] == [
-        ("Clasificación automática", str(ids["solicitante"]), "pending_review"),
-        ("Clasificación corregida", jefe, "classified"),
-        ("Técnico asignado", jefe, "assigned"),
-        ("Atención iniciada", tecnico, "in_progress"),
-        ("Solicitud resuelta", tecnico, "resolved"),
-        ("Solicitud confirmada", tecnico, "closed"),
+    solicitante = str(ids["solicitante"])
+    entradas = [
+        (e["action"], e["author_id"], e["previous_status"], e["new_status"])
+        for e in bitacora.json()
+    ]
+    assert entradas == [
+        ("Solicitud registrada en el portal", solicitante, None, "registered"),
+        ("Clasificación automática", solicitante, "registered", "pending_review"),
+        ("Clasificación corregida", jefe, "pending_review", "classified"),
+        ("Técnico asignado", jefe, "classified", "assigned"),
+        ("Atención iniciada", tecnico, "assigned", "in_progress"),
+        ("Solicitud resuelta", tecnico, "in_progress", "resolved"),
+        ("Solicitud confirmada", tecnico, "resolved", "closed"),
     ]
 
 
