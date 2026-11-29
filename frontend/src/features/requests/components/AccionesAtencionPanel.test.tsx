@@ -16,16 +16,17 @@ vi.mock('@/features/auth/auth-context', () => ({
   }),
 }))
 
+const REQUEST = {
+  id: '11111111-1111-4111-8111-111111111111',
+  status: 'assigned',
+} as RequestDetail
+
+// Las acciones usan React Query, así que el panel necesita su proveedor.
 function render(ui: ReactElement) {
   return rtlRender(
     <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
   )
 }
-
-const REQUEST = {
-  id: '11111111-1111-4111-8111-111111111111',
-  status: 'assigned',
-} as RequestDetail
 
 beforeEach(() => {
   authState.roles = ['support_agent']
@@ -36,6 +37,14 @@ describe('AccionesAtencionPanel', () => {
     render(<AccionesAtencionPanel request={REQUEST} />)
 
     expect(screen.getByRole('region', { name: 'Atención' })).toBeInTheDocument()
+  })
+
+  it('monta el botón «Iniciar atención» si la solicitud está asignada', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Iniciar atención' }),
+    ).toBeInTheDocument()
   })
 
   it.each(['administrator', 'service_manager'])('se muestra a %s', (role) => {
