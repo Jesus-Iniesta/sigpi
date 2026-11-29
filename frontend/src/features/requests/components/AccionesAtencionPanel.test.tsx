@@ -63,6 +63,14 @@ describe('AccionesAtencionPanel', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('monta la acción de diagnóstico', () => {
+    render(<AccionesAtencionPanel request={REQUEST} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Registrar diagnóstico' }),
+    ).toBeInTheDocument()
+  })
+
   it('muestra «Reanudar» solo con la solicitud «En espera»', () => {
     const { rerender } = render(
       <AccionesAtencionPanel request={{ ...REQUEST, status: 'waiting' }} />,
