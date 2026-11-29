@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render as rtlRender, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RequestDetail } from '@/api/seguimiento'
 import { AccionesAtencionPanel } from './AccionesAtencionPanel'
@@ -13,6 +15,12 @@ vi.mock('@/features/auth/auth-context', () => ({
     logout: vi.fn(),
   }),
 }))
+
+function render(ui: ReactElement) {
+  return rtlRender(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+  )
+}
 
 const REQUEST = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -43,6 +51,24 @@ describe('AccionesAtencionPanel', () => {
 
     expect(
       screen.queryByRole('region', { name: 'Atención' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('muestra «Reanudar» solo con la solicitud «En espera»', () => {
+    const { rerender } = render(
+      <AccionesAtencionPanel request={{ ...REQUEST, status: 'waiting' }} />,
+    )
+    expect(screen.getByRole('button', { name: 'Reanudar' })).toBeInTheDocument()
+
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <AccionesAtencionPanel
+          request={{ ...REQUEST, status: 'in_progress' }}
+        />
+      </QueryClientProvider>,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Reanudar' }),
     ).not.toBeInTheDocument()
   })
 })

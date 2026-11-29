@@ -104,6 +104,13 @@ export function resolverSolicitud(
   })
 }
 
+/** Reanuda una solicitud en espera: vuelve a «En proceso» y el SLA corre. */
+export function reanudarSolicitud(requestId: string): Promise<RequestDetail> {
+  return apiFetch<RequestDetail>(`/solicitudes/${requestId}/reanudar`, {
+    method: 'POST',
+  })
+}
+
 export function confirmarCierre(
   requestId: string,
   notes?: string | null,

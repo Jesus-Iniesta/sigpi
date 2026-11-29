@@ -1,6 +1,7 @@
 import type { RequestDetail } from '@/api/seguimiento'
 import { useAuth } from '@/features/auth/auth-context'
 import { puedeAtender } from '@/features/requests/estados-atencion'
+import { ReanudarButton } from './ReanudarButton'
 
 type AccionesAtencionPanelProps = {
   request: RequestDetail
@@ -26,6 +27,7 @@ export function AccionesAtencionPanel({ request }: AccionesAtencionPanelProps) {
       {/* La clave reinicia el estado de las acciones al cambiar de solicitud. */}
       <div key={request.id} className="mt-4 flex flex-wrap gap-3">
         {/* Acciones: S5-16 a S5-20 */}
+        <ReanudarButton request={request} />
       </div>
     </section>
   )

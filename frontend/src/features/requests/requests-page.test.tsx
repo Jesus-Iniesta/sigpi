@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -28,6 +28,10 @@ vi.mock('@/api/solicitudes', () => ({
   listRequests: vi.fn(),
   putRequestOnHold: vi.fn(),
   createRequest: vi.fn(),
+}))
+
+vi.mock('@/api/seguimiento', () => ({
+  reanudarSolicitud: vi.fn(),
 }))
 
 const listRequestsMock = vi.mocked(listRequests)
@@ -119,6 +123,48 @@ describe('RequestsPage: listado de solicitudes', () => {
     expect(
       screen.getAllByRole('button', { name: 'Marcar en espera' }),
     ).toHaveLength(1)
+  })
+
+  it('en «En espera» ofrece «Reanudar» y no «Marcar en espera»; en «En proceso», lo contrario', async () => {
+    listRequestsMock.mockResolvedValue(
+      construirPagina([
+        construirSolicitud({ id: 'a', folio: 'SIG-0001', status: 'waiting' }),
+        construirSolicitud({
+          id: 'b',
+          folio: 'SIG-0002',
+          status: 'in_progress',
+        }),
+      ]),
+    )
+    renderizar()
+
+    const filaEspera = (await screen.findByText('SIG-0001')).closest('tr')!
+    const filaProceso = screen.getByText('SIG-0002').closest('tr')!
+    expect(
+      within(filaEspera).getByRole('button', { name: 'Reanudar' }),
+    ).toBeInTheDocument()
+    expect(
+      within(filaEspera).queryByRole('button', { name: 'Marcar en espera' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(filaProceso).getByRole('button', { name: 'Marcar en espera' }),
+    ).toBeInTheDocument()
+    expect(
+      within(filaProceso).queryByRole('button', { name: 'Reanudar' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('no ofrece «Reanudar» a quien no es del personal de atención', async () => {
+    sesion.roles = ['requester']
+    listRequestsMock.mockResolvedValue(
+      construirPagina([construirSolicitud({ status: 'waiting' })]),
+    )
+    renderizar()
+
+    await screen.findByText('SIG-0001')
+    expect(
+      screen.queryByRole('button', { name: 'Reanudar' }),
+    ).not.toBeInTheDocument()
   })
 
   it('envía la búsqueda al servidor al dejar de escribir y vuelve a la primera página', async () => {
