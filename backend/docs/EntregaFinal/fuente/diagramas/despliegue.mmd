@@ -1,0 +1,13 @@
+flowchart LR
+  U["Navegador<br/>(comunidad de la FI)"] -->|HTTPS 443| P["Proxy inverso<br/>(Nginx o Caddy, externo)"]
+  subgraph DC["Docker Compose"]
+    direction TB
+    FE["frontend<br/>Node 22 · serve -s dist<br/>:4173"]
+    BE["backend<br/>Python 3.14 · fastapi run<br/>:8000<br/>monitor del SLA en segundo plano"]
+    DB[("db<br/>postgres:16-alpine<br/>:5432<br/>volumen sigpi_db_data")]
+    MLV[["./ml montado en /ml<br/>(solo lectura)"]]
+    BE --> DB
+    BE -.-> MLV
+  end
+  P --> FE
+  P --> BE

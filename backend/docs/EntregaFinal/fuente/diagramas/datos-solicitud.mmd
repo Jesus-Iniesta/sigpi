@@ -1,0 +1,12 @@
+erDiagram
+  users ||--o{ service_requests : solicita
+  categories ||--o{ service_requests : clasifica
+  service_level_versions ||--o{ service_requests : "SLA vigente"
+  service_requests ||--|{ request_logs : "bitácora"
+  service_requests ||--o{ request_assignments : asignaciones
+  service_requests ||--o{ request_sla_pauses : esperas
+  service_requests ||--o{ classification_results : clasificaciones
+  model_versions ||--o{ classification_results : "versión"
+  classification_results ||--o{ classification_corrections : correcciones
+  service_requests ||--o{ notifications : avisos
+  notification_templates ||--o{ notifications : plantilla

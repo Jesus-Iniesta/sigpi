@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  actor S as Solicitante
+  participant UI as Interfaz
+  participant API as API
+  participant SS as Solicitudes
+  participant CL as Clasificador
+  participant AS as Asignación
+  participant NO as Avisos
+  participant DB as BD
+  S->>UI: Captura la solicitud
+  UI->>API: POST /solicitudes
+  API->>SS: registrar
+  SS->>DB: folio y bitácora
+  SS->>CL: clasificar
+  CL-->>SS: categoría, urgencia,<br/>impacto, confianza
+  alt confianza ≥ umbral
+    SS->>SS: prioridad (matriz)<br/>y SLA vigente
+    SS->>DB: «Clasificada»
+    opt prioridad P1
+      SS->>AS: asignar automáticamente
+      AS->>DB: mejor puntaje<br/>«Asignada»
+      AS->>NO: request_assigned
+    end
+  else confianza < umbral
+    SS->>DB: «En revisión»
+  end
+  SS->>NO: request_registered
+  API-->>UI: 201 y folio
+  UI-->>S: Acuse con folio
