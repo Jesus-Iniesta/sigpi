@@ -1,10 +1,9 @@
-"""Pruebas del alta de cuentas y de la cuenta no reconocida (S2-06, HU-10.1).
+"""Pruebas del alta de cuentas (S2-06, S5-27, HU-10.1).
 
 Ejercitan el router, el servicio y el repositorio reales de usuarios contra una
-base de datos SQLite en memoria; solo el directorio institucional es el
-cliente de prueba (`StubDirectoryClient`, que reconoce la cuenta
-`uaem2026001`). Las consultas específicas de PostgreSQL se cubrirán con la base
-de pruebas de S4-01.
+base de datos SQLite en memoria. Desde S5-27 el alta no consulta el directorio
+institucional: el administrador captura nombre, correo institucional y tipo, y la
+cuenta institucional es opcional (se genera a partir del correo).
 """
 
 import asyncio
@@ -24,7 +23,6 @@ from app.db.session import get_session
 from app.main import app as fastapi_app
 from app.models.identity import Role
 
-KNOWN_ACCOUNT = "uaem2026001"
 VALID_PASSWORD = "ClaveSegura#2026"
 
 
@@ -71,21 +69,36 @@ def client():
         asyncio.run(engine.dispose())
 
 
-def _alta(client: TestClient, institutional_id: str = KNOWN_ACCOUNT, role: str = "requester"):
-    return client.post(
-        "/usuarios",
-        json={"institutional_id": institutional_id, "password": VALID_PASSWORD, "role": role},
-    )
+MENSAJE_CORREO = "El correo debe ser institucional (@uaemex.mx o @alumno.uaemex.mx)."
 
 
-def test_alta_valida_crea_la_cuenta_con_los_datos_del_directorio(client) -> None:
+def _datos(**cambios) -> dict:
+    datos = {
+        "full_name": "Rosa Elena Vázquez Mora",
+        "email": "rvazquez@uaemex.mx",
+        "user_type": "academic",
+        "password": VALID_PASSWORD,
+        "role": "requester",
+    }
+    datos.update(cambios)
+    return {clave: valor for clave, valor in datos.items() if valor is not None}
+
+
+def _alta(client: TestClient, **cambios):
+    return client.post("/usuarios", json=_datos(**cambios))
+
+
+def test_alta_de_persona_fuera_del_directorio_sin_cuenta_institucional_responde_201(
+    client,
+) -> None:
     response = _alta(client)
 
-    assert response.status_code == 201
+    assert response.status_code == 201, response.text
     body = response.json()
-    assert body["institutional_id"] == KNOWN_ACCOUNT
-    assert body["full_name"] == "Ana Martínez Soto"
-    assert body["email"] == "amartinez@uaemex.mx"
+    assert body["full_name"] == "Rosa Elena Vázquez Mora"
+    assert body["email"] == "rvazquez@uaemex.mx"
+    assert body["user_type"] == "academic"
+    assert body["institutional_id"] == "rvazquez"
     assert body["is_active"] is True
     assert body["roles"] == ["requester"]
     assert "password" not in body
@@ -97,29 +110,52 @@ def test_alta_valida_aparece_en_el_listado_de_cuentas_activas(client) -> None:
 
     listado = client.get("/usuarios").json()
 
-    assert [u["institutional_id"] for u in listado] == [KNOWN_ACCOUNT]
+    assert [u["institutional_id"] for u in listado] == ["rvazquez"]
 
 
-def test_cuenta_no_reconocida_por_el_directorio_responde_404(client) -> None:
-    response = _alta(client, institutional_id="cuenta-inexistente")
+def test_la_cuenta_institucional_indicada_se_respeta(client) -> None:
+    response = _alta(client, institutional_id="  2026-0451  ")
 
-    assert response.status_code == 404
-    assert "cuenta-inexistente" in response.json()["detail"]
-
-
-def test_cuenta_no_reconocida_no_crea_ningun_usuario(client) -> None:
-    _alta(client, institutional_id="cuenta-inexistente")
-
-    assert client.get("/usuarios").json() == []
+    assert response.status_code == 201
+    assert response.json()["institutional_id"] == "2026-0451"
 
 
-def test_cuenta_ya_registrada_responde_409(client) -> None:
+def test_el_correo_y_el_nombre_se_normalizan(client) -> None:
+    response = _alta(client, email="  RVazquez@UAEMEX.mx ", full_name="  Rosa   Elena  ")
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["email"] == "rvazquez@uaemex.mx"
+    assert body["full_name"] == "Rosa Elena"
+
+
+def test_correos_con_la_misma_parte_local_reciben_cuentas_distintas(client) -> None:
+    primero = _alta(client, email="amartinez@uaemex.mx")
+    segundo = _alta(client, email="amartinez@alumno.uaemex.mx", user_type="student")
+    tercero = _alta(client, email="a.martinez@uaemex.mx")
+
+    assert primero.json()["institutional_id"] == "amartinez"
+    assert segundo.json()["institutional_id"] == "amartinez-2"
+    assert tercero.json()["institutional_id"] == "a.martinez"
+
+
+def test_correo_ya_registrado_responde_409_aunque_cambien_las_mayusculas(client) -> None:
     _alta(client)
 
-    response = _alta(client)
+    response = _alta(client, email="RVAZQUEZ@uaemex.mx", institutional_id="otra-cuenta")
 
     assert response.status_code == 409
-    assert KNOWN_ACCOUNT in response.json()["detail"]
+    assert "rvazquez@uaemex.mx" in response.json()["detail"]
+    assert len(client.get("/usuarios").json()) == 1
+
+
+def test_cuenta_institucional_ya_registrada_responde_409(client) -> None:
+    _alta(client, institutional_id="2026-0451")
+
+    response = _alta(client, email="otra@uaemex.mx", institutional_id="2026-0451")
+
+    assert response.status_code == 409
+    assert "2026-0451" in response.json()["detail"]
 
 
 def test_rol_no_configurado_responde_422(client) -> None:
@@ -130,89 +166,85 @@ def test_rol_no_configurado_responde_422(client) -> None:
 
 
 @pytest.mark.parametrize(
-    "payload",
+    "cambios",
     [
-        {
-            "institutional_id": KNOWN_ACCOUNT,
-            "password": VALID_PASSWORD,
-            "role": "rol-que-no-existe",
-        },
-        {"institutional_id": "", "password": VALID_PASSWORD, "role": "requester"},
-        {
-            "institutional_id": KNOWN_ACCOUNT,
-            "password": VALID_PASSWORD,
-            "role": "requester",
-            "max_load": -1,
-        },
-        {
-            "institutional_id": KNOWN_ACCOUNT,
-            "password": VALID_PASSWORD,
-            "role": "requester",
-            "campo_extra": "x",
-        },
-        {"password": VALID_PASSWORD, "role": "requester"},
-        {"institutional_id": KNOWN_ACCOUNT, "role": "requester"},
-        {"institutional_id": KNOWN_ACCOUNT, "password": "corta", "role": "requester"},
+        {"role": "rol-que-no-existe"},
+        {"institutional_id": ""},
+        {"institutional_id": "   "},
+        {"max_load": -1},
+        {"campo_extra": "x"},
+        {"full_name": None},
+        {"full_name": "   "},
+        {"email": None},
+        {"user_type": None},
+        {"user_type": "visitante"},
+        {"password": None},
+        {"password": "corta"},
     ],
     ids=[
         "rol_invalido",
         "id_vacio",
+        "id_en_blanco",
         "carga_negativa",
         "campo_extra",
-        "sin_id",
+        "sin_nombre",
+        "nombre_en_blanco",
+        "sin_correo",
+        "sin_tipo",
+        "tipo_invalido",
         "sin_contrasena",
         "contrasena_corta",
     ],
 )
-def test_datos_de_alta_invalidos_responden_422(client, payload) -> None:
-    response = client.post("/usuarios", json=payload)
+def test_datos_de_alta_invalidos_responden_422(client, cambios) -> None:
+    response = _alta(client, **cambios)
 
     assert response.status_code == 422
+    assert client.get("/usuarios").json() == []
 
 
 def test_cuenta_creada_puede_iniciar_sesion_con_su_correo(client) -> None:
     _alta(client)
 
     response = client.post(
-        "/auth/login", json={"email": "amartinez@uaemex.mx", "password": VALID_PASSWORD}
+        "/auth/login", json={"email": "rvazquez@uaemex.mx", "password": VALID_PASSWORD}
     )
 
     assert response.status_code == 200
-    assert response.json()["user"]["institutional_id"] == KNOWN_ACCOUNT
-
-
-STUDENT_ACCOUNT = "uaem2026005"
-EXTERNAL_ACCOUNT = "ext2026001"
-MENSAJE_CORREO = "El correo debe ser institucional (@uaemex.mx o @alumno.uaemex.mx)."
+    assert response.json()["user"]["institutional_id"] == "rvazquez"
 
 
 def test_alta_de_alumno_con_dominio_alumno_responde_201(client) -> None:
-    response = _alta(client, institutional_id=STUDENT_ACCOUNT)
+    response = _alta(client, email="ldiazm@alumno.uaemex.mx", user_type="student")
 
     assert response.status_code == 201
     body = response.json()
     assert body["email"] == "ldiazm@alumno.uaemex.mx"
     assert body["user_type"] == "student"
+    assert body["institutional_id"] == "ldiazm"
 
 
 def test_alumno_creado_puede_iniciar_sesion_con_su_correo(client) -> None:
-    _alta(client, institutional_id=STUDENT_ACCOUNT)
+    _alta(client, email="ldiazm@alumno.uaemex.mx", user_type="student")
 
     response = client.post(
         "/auth/login", json={"email": "ldiazm@alumno.uaemex.mx", "password": VALID_PASSWORD}
     )
 
     assert response.status_code == 200
-    assert response.json()["user"]["institutional_id"] == STUDENT_ACCOUNT
+    assert response.json()["user"]["institutional_id"] == "ldiazm"
 
 
-def test_alta_con_correo_externo_responde_422_y_no_crea_el_usuario(client) -> None:
-    response = _alta(client, institutional_id=EXTERNAL_ACCOUNT)
+@pytest.mark.parametrize(
+    "email", ["pexterno@gmail.com", "alguien@uaemex.mx.evil.com", "alguien@otro.uaemex.mx"]
+)
+def test_alta_con_correo_externo_responde_422_y_no_crea_el_usuario(client, email: str) -> None:
+    response = _alta(client, email=email)
 
     assert response.status_code == 422
     body = response.json()
     assert body["code"] == "non_institutional_email"
-    assert "pexterno@gmail.com" in body["detail"]
+    assert email in body["detail"]
     assert client.get("/usuarios").json() == []
 
 

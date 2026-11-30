@@ -1,4 +1,4 @@
-"""Pruebas unitarias de `UsuarioService.update_user` (S5-24, HU-10.1).
+"""Pruebas unitarias de `UsuarioService` (S5-24, S5-27, HU-10.1).
 
 Usan un repositorio y una auditoría simulados para cubrir los tres caminos:
 usuario inexistente, rol sin configurar y cambios parciales.
@@ -9,10 +9,17 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app.core.permissions import RoleName
 from app.domain.auditoria import AuditContext
-from app.services.usuario_service import RoleNotConfiguredError, UsuarioService
+from app.models.enums import UserType
+from app.services.usuario_service import (
+    DuplicateUserError,
+    NonInstitutionalEmailError,
+    RoleNotConfiguredError,
+    UsuarioService,
+)
 
 
 class RepositorioSimulado:
@@ -81,7 +88,7 @@ def entorno():
         usuario, {RoleName.SUPPORT_AGENT: tecnico, RoleName.SERVICE_MANAGER: gestor}
     )
     auditoria = AuditoriaSimulada()
-    servicio = UsuarioService(repositorio, directory=None, auditoria=auditoria)
+    servicio = UsuarioService(repositorio, auditoria=auditoria)
     return SimpleNamespace(
         servicio=servicio,
         repositorio=repositorio,
@@ -169,3 +176,72 @@ def test_sin_cambios_se_audita_un_registro_vacio(entorno) -> None:
     [registro] = entorno.auditoria.registros
     assert registro["old_values"] == {} and registro["new_values"] == {}
     assert entorno.repositorio.commits == 1
+
+
+class RepositorioDeAltaSimulado:
+    """Imita lo que usa `create_user`: cuentas ocupadas y un `add` configurable."""
+
+    def __init__(self, ocupadas: set[str], falla_al_guardar: bool = False) -> None:
+        self.ocupadas = ocupadas
+        self.falla_al_guardar = falla_al_guardar
+        self.rollbacks = 0
+
+    async def get_by_email(self, email: str):
+        return None
+
+    async def get_by_institutional_id(self, institutional_id: str):
+        return SimpleNamespace() if institutional_id in self.ocupadas else None
+
+    async def get_role_by_name(self, name: RoleName):
+        return _rol(name)
+
+    async def add(self, user):
+        if self.falla_al_guardar:
+            raise IntegrityError("INSERT", {}, Exception("duplicado"))
+        return user
+
+    async def rollback(self) -> None:
+        self.rollbacks += 1
+
+
+def _crear(servicio: UsuarioService, email: str):
+    return servicio.create_user(
+        full_name="Persona Nueva",
+        email=email,
+        user_type=UserType.ACADEMIC,
+        password="ClaveSegura#2026",
+        role=RoleName.REQUESTER,
+    )
+
+
+def test_la_cuenta_generada_respeta_el_largo_maximo_con_sufijo() -> None:
+    local = "a" * 90
+    servicio = UsuarioService(RepositorioDeAltaSimulado({"a" * 80}), AuditoriaSimulada())
+
+    cuenta = asyncio.run(servicio._cuenta_disponible(f"{local}@uaemex.mx"))
+
+    assert cuenta == "a" * 78 + "-2"
+    assert len(cuenta) == 80
+
+
+def test_una_parte_local_sin_caracteres_validos_usa_una_cuenta_generica() -> None:
+    servicio = UsuarioService(RepositorioDeAltaSimulado({"usuario"}), AuditoriaSimulada())
+
+    assert asyncio.run(servicio._cuenta_disponible("ñ+ñ@uaemex.mx")) == "usuario-2"
+
+
+def test_una_alta_simultanea_duplicada_responde_como_cuenta_repetida() -> None:
+    repositorio = RepositorioDeAltaSimulado(set(), falla_al_guardar=True)
+    servicio = UsuarioService(repositorio, AuditoriaSimulada())
+
+    with pytest.raises(DuplicateUserError, match="persona@uaemex.mx"):
+        asyncio.run(_crear(servicio, "persona@uaemex.mx"))
+
+    assert repositorio.rollbacks == 1
+
+
+def test_el_servicio_rechaza_un_correo_no_institucional() -> None:
+    servicio = UsuarioService(RepositorioDeAltaSimulado(set()), AuditoriaSimulada())
+
+    with pytest.raises(NonInstitutionalEmailError):
+        asyncio.run(_crear(servicio, "persona@gmail.com"))

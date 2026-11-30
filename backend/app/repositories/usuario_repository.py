@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -22,6 +22,15 @@ class UsuarioRepository:
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def get_by_email(self, email: str) -> User | None:
+        """Busca la cuenta por correo sin distinguir mayúsculas (S5-27)."""
+        stmt = select(User).where(func.lower(User.email) == email.lower())
+        result = await self.session.execute(stmt)
+        return result.scalars().first()
+
+    async def rollback(self) -> None:
+        await self.session.rollback()
 
     async def get_by_id(self, user_id: uuid.UUID) -> User | None:
         stmt = (

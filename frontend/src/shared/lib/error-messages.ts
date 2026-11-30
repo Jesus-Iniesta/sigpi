@@ -30,7 +30,8 @@ const BUSINESS_CODE_MESSAGES: Record<string, string> = {
   business_rule_violation: 'La operación incumple una regla de negocio.',
   invalid_credentials: 'Correo o contraseña incorrectos.',
   inactive_account: 'Tu cuenta está desactivada; contacta al administrador.',
-  non_institutional_email: 'Usa tu correo institucional (@uaemex.mx).',
+  non_institutional_email:
+    'Usa un correo institucional (@uaemex.mx o @alumno.uaemex.mx).',
   catalog_option_not_allowed:
     'La opción elegida no está permitida en el catálogo.',
   sla_name_not_allowed: 'El nombre del acuerdo de servicio no está permitido.',

@@ -5,8 +5,8 @@ export type UserRole = ApiSchemas['RoleName']
 export type User = Omit<ApiSchemas['UserRead'], 'roles'> & {
   roles: UserRole[]
 }
-// openapi.ts aún no incluye `password` en UserCreate; se agrega aquí hasta regenerarlo.
-export type CreateUserInput = ApiSchemas['UserCreate'] & { password: string }
+export type UserType = ApiSchemas['UserType']
+export type CreateUserInput = ApiSchemas['UserCreate']
 export type UpdateUserInput = ApiSchemas['UserUpdate']
 export type ServiceArea = ApiSchemas['ServiceAreaRead']
 export type OrganizationalUnit = ApiSchemas['OrganizationalUnitRead']

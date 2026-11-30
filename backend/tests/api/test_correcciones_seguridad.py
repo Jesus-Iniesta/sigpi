@@ -137,7 +137,14 @@ def test_listar_usuarios_con_permiso_responde_200(entorno, role) -> None:
 def _alta(client: TestClient) -> None:
     response = client.post(
         "/usuarios",
-        json={"institutional_id": KNOWN_ACCOUNT, "password": VALID_PASSWORD, "role": "requester"},
+        json={
+            "full_name": "Ana Martínez Soto",
+            "email": "amartinez@uaemex.mx",
+            "user_type": "academic",
+            "institutional_id": KNOWN_ACCOUNT,
+            "password": VALID_PASSWORD,
+            "role": "requester",
+        },
         headers={"X-Forwarded-For": f"{FORWARDED_IP}, {PROXY_IP}"},
     )
     assert response.status_code == 201, response.text
