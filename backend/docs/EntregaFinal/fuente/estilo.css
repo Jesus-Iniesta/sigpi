@@ -121,6 +121,8 @@ figcaption::before { counter-increment: figura; content: "Figura " counter(figur
 .cuerpo > h1:first-of-type { break-before: auto; }
 img.medio { max-height: 118mm; }
 img.alto { max-height: 160mm; }
+img.largo { max-height: 228mm; }
+.junto { break-inside: avoid; }
 colgroup col { width: auto !important; }
 .kanban h2 { break-before: page; }
 .kanban h2:first-of-type { break-before: auto; }

@@ -1,5 +1,6 @@
 // Renderiza cada diagramas/*.mmd a img/diag-<nombre>.png con Mermaid en Chromium.
-// Uso: MERMAID_JS=/ruta/a/mermaid.min.js node diagramas.js
+// Uso: MERMAID_JS=/ruta/a/mermaid.min.js node diagramas.js [nombre.mmd ...]
+// Sin nombres renderiza todos los diagramas.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -26,7 +27,8 @@ if (!mermaidJs) throw new Error('Define MERMAID_JS con la ruta de mermaid.min.js
     state: { useMaxWidth: false },
     er: { useMaxWidth: false, fontSize: 20, minEntityWidth: 120, entityPadding: 12 }, sequence: { useMaxWidth: false, mirrorActors: false, actorMargin: 22, width: 118, boxMargin: 6, messageFontSize: 16, actorFontSize: 16, noteFontSize: 15 },
   }));
-  for (const f of fs.readdirSync(path.join(dir, 'diagramas')).filter((x) => x.endsWith('.mmd')).sort()) {
+  const solo = process.argv.slice(2);
+  for (const f of fs.readdirSync(path.join(dir, 'diagramas')).filter((x) => x.endsWith('.mmd') && (!solo.length || solo.includes(x))).sort()) {
     const src = fs.readFileSync(path.join(dir, 'diagramas', f), 'utf8');
     const svg = await p.evaluate(async (code) => (await mermaid.render('g' + Date.now(), code)).svg, src);
     await p.evaluate((s) => { const c = document.getElementById('c'); c.innerHTML = s;

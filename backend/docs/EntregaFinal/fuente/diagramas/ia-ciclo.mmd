@@ -1,0 +1,7 @@
+flowchart TB
+  A["Cola de revisión: corrección<br/>con justificación"] --> C[("classification_corrections")]
+  E[("dataset_vN.csv<br/>de N más alta")] --> D
+  C --> D["Reentrenar (administrador)<br/>validación cruzada de 5 partes"]
+  D --> G{"¿Exactitud ≥<br/>la vigente?"}
+  G -- sí --> H["Se activa y la usan<br/>las altas siguientes"]
+  G -- no --> I["Se guarda<br/>sin activar"]

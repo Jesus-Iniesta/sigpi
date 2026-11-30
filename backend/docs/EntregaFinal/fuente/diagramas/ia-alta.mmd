@@ -1,0 +1,11 @@
+flowchart TB
+  A["Alta de la solicitud (portal o asistida)<br/>texto = título + descripción"] --> C{"¿Hay modelo<br/>activo?"}
+  C -- sí --> D["Reentrenado<br/>nb-v2, nb-v3…"]
+  C -- no --> E["Base nb-v1<br/>entrenado al arrancar"]
+  E -. "sin CSV<br/>o si falla" .-> R["Reglas<br/>reglas-v1"]
+  D --> F["Categoría, urgencia, impacto y confianza<br/>se guardan en classification_results"]
+  E --> F
+  R --> F
+  F --> H{"¿Confianza<br/>&lt; umbral?"}
+  H -- no --> I["«Clasificada»: aplica etiquetas,<br/>prioridad y SLA; si es P1,<br/>asignación automática"]
+  H -- sí --> J["«Por revisar»: no aplica<br/>la propuesta y pasa a la<br/>cola de revisión"]

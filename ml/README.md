@@ -1,5 +1,10 @@
 # Conjunto de datos del clasificador (S4-11)
 
+> La guía completa del clasificador para programadores (modelo, dataset v2, umbral,
+> revisión, reentrenamiento y cómo modificarlo) está en
+> [`backend/docs/EntregaFinal/fuente/Guia_IA_SIGPI.md`](../backend/docs/EntregaFinal/fuente/Guia_IA_SIGPI.md)
+> y en PDF en `backend/docs/EntregaFinal/Guia_IA_SIGPI.pdf`.
+
 Ejemplos de solicitudes de soporte, redactados por el equipo con el vocabulario del DTIC y
 etiquetados con **categoría**, **urgencia** e **impacto** (HU-02.1). Alimentan el clasificador
 de reglas y modelo (S4-12) y su entrenamiento posterior. Como no existe un registro histórico
