@@ -1,0 +1,24 @@
+flowchart TB
+  subgraph FE["Interfaz React"]
+    direction LR
+    R["routes/<br/>rutas y menú por rol"] --> F["features/*<br/>páginas y componentes"] --> A["api/<br/>cliente tipado"]
+  end
+  subgraph BE["Servidor FastAPI"]
+    direction TB
+    API["api/routers + schemas<br/>Presentación"]
+    S["services/<br/>Aplicación: casos de uso"]
+    D["domain/<br/>Reglas puras"]
+    RP["repositories/ + models/<br/>Acceso a datos"]
+    I["integrations/<br/>clasificador y directorio"]
+    API --> S
+    S --> D
+    S --> RP
+    S --> I
+  end
+  C["core/<br/>configuración, JWT,<br/>logging y errores"]
+  DB[("PostgreSQL 16")]
+  ML[["ml/ datasets<br/>y entrenamiento"]]
+  A -- "HTTP/JSON + JWT" --> API
+  RP --> DB
+  I -.-> ML
+  C -.- BE

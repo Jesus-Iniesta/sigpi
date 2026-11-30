@@ -1,0 +1,26 @@
+stateDiagram-v2
+  direction TB
+  state "Registrada" as REG
+  state "Por verificar" as PV
+  state "Clasificada" as CLA
+  state "En revisión" as REV
+  state "Asignada" as ASI
+  state "En proceso" as PRO
+  state "En espera<br/>(reloj del SLA pausado)" as ESP
+  state "Resuelta<br/>(reloj detenido)" as RES
+  state "Cerrada" as CER
+  [*] --> REG: alta por portal o asistida
+  [*] --> PV: solicitante no localizado
+  REG --> CLA: confianza ≥ umbral
+  REG --> REV: confianza < umbral
+  REV --> CLA: revisión con justificación
+  REG --> ASI: asignar técnico
+  CLA --> ASI: asignar técnico<br/>(automática si es P1)
+  ASI --> PRO: iniciar atención
+  ASI --> ESP: marcar en espera
+  PRO --> ESP: marcar en espera
+  ESP --> PRO: reanudar
+  ASI --> RES: resolver
+  PRO --> RES: resolver
+  RES --> CER: confirma el solicitante<br/>o cierra el técnico
+  CER --> [*]
