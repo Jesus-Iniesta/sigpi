@@ -7,9 +7,16 @@ import {
   FileText,
   ShieldCheck,
 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getHealth } from '@/api/health'
+import {
+  getActividadPanel,
+  getResumenPanel,
+  type ResumenPanel,
+} from '@/api/panel'
 import { useAuth } from '@/features/auth/auth-context'
+import { haceCuanto } from './hace-cuanto'
+import { statusLabel } from '@/features/requests/request-labels'
 import { Button } from '@/shared/ui/button'
 
 // Roles que operan el servicio y ven el panel completo.
@@ -25,33 +32,62 @@ const roleLabels: Record<string, string> = {
   requester: 'Solicitante',
 }
 
-// Datos de ejemplo: todavía no se alimentan desde la API.
-const metrics = [
-  {
-    label: 'Solicitudes activas',
-    value: '24',
-    detail: '+8% frente al ciclo anterior',
-    icon: FileText,
-    color: 'text-[#0f766e]',
-    bg: 'bg-[#d9eee9]',
-  },
-  {
-    label: 'En seguimiento',
-    value: '08',
-    detail: '3 requieren atención hoy',
-    icon: Clock3,
-    color: 'text-[#b7791f]',
-    bg: 'bg-[#f8edcf]',
-  },
-  {
-    label: 'Resueltas este mes',
-    value: '41',
-    detail: '92% dentro del SLA',
-    icon: CheckCircle2,
-    color: 'text-[#39735e]',
-    bg: 'bg-[#e1f0e5]',
-  },
-]
+type Metrica = {
+  label: string
+  value: string
+  detail: string
+  icon: typeof FileText
+  color: string
+  bg: string
+}
+
+function plural(n: number, singular: string, varios: string): string {
+  return `${n} ${n === 1 ? singular : varios}`
+}
+
+function construirMetricas(resumen: ResumenPanel | undefined): Metrica[] {
+  const cifra = (n: number | undefined) => (n === undefined ? '—' : String(n))
+  const cumplimiento = resumen?.cumplimiento_sla_mes
+
+  return [
+    {
+      label: 'Solicitudes activas',
+      value: cifra(resumen?.activas),
+      detail: !resumen
+        ? 'Abiertas en este momento'
+        : resumen.sin_asignar === 0
+          ? 'Todas tienen técnico asignado'
+          : `${plural(resumen.sin_asignar, 'pendiente', 'pendientes')} de asignar`,
+      icon: FileText,
+      color: 'text-[#0f766e]',
+      bg: 'bg-[#d9eee9]',
+    },
+    {
+      label: 'En seguimiento',
+      value: cifra(resumen?.en_seguimiento),
+      detail: !resumen
+        ? 'Asignadas a un técnico'
+        : resumen.requieren_atencion === 0
+          ? 'Ninguna en riesgo de SLA'
+          : `${plural(resumen.requieren_atencion, 'requiere', 'requieren')} atención por SLA`,
+      icon: Clock3,
+      color: 'text-[#b7791f]',
+      bg: 'bg-[#f8edcf]',
+    },
+    {
+      label: 'Resueltas este mes',
+      value: cifra(resumen?.resueltas_mes),
+      detail: !resumen
+        ? 'Desde el día 1 del mes'
+        : cumplimiento === null || cumplimiento === undefined
+          ? 'Sin acuerdos de SLA que medir'
+          : `${cumplimiento}% dentro del SLA`,
+      icon: CheckCircle2,
+      color: 'text-[#39735e]',
+      bg: 'bg-[#e1f0e5]',
+    },
+  ]
+}
 
 function getGreeting(date: Date): string {
   const hour = date.getHours()
@@ -70,6 +106,19 @@ export function DashboardPage() {
   })
 
   const isStaff = user?.roles.some((role) => staffRoles.includes(role)) ?? false
+  const resumen = useQuery({
+    queryKey: ['panel', 'resumen'],
+    queryFn: getResumenPanel,
+    enabled: isStaff,
+    refetchInterval: 60_000,
+  })
+  const metrics = construirMetricas(resumen.data)
+  const actividad = useQuery({
+    queryKey: ['panel', 'actividad'],
+    queryFn: () => getActividadPanel(),
+    enabled: isStaff,
+    refetchInterval: 60_000,
+  })
   const isRequester = user?.roles.includes('requester') ?? false
   const firstName = user?.full_name.split(' ')[0] ?? ''
   const roleLabel =
@@ -140,9 +189,11 @@ export function DashboardPage() {
               </article>
             ))}
           </section>
-          <p className="-mt-4 text-xs text-[#87959c]">
-            Las cifras de este panel son datos de ejemplo.
-          </p>
+          {resumen.isError && (
+            <p role="alert" className="-mt-4 text-xs text-[#b42318]">
+              No se pudieron cargar las cifras del panel.
+            </p>
+          )}
 
           <section className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
             <article className="rounded-xl border border-[#dce6e4] bg-white p-6">
@@ -150,34 +201,66 @@ export function DashboardPage() {
                 <div>
                   <h2 className="text-lg font-bold">Actividad reciente</h2>
                   <p className="mt-1 text-sm text-[#718096]">
-                    Últimas actualizaciones del sistema
+                    Últimos movimientos en la bitácora de solicitudes
                   </p>
                 </div>
-                <Button variant="ghost">Ver todo</Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => navigate('/solicitudes')}
+                >
+                  Ver todo
+                </Button>
               </div>
-              <div className="mt-6 divide-y divide-[#edf2f1]">
-                {[
-                  'Solicitud de mantenimiento actualizada',
-                  'Nuevo registro de conocimiento creado',
-                  'SLA de infraestructura revisado',
-                ].map((item, index) => (
-                  <div
-                    key={item}
-                    className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
-                  >
-                    <div className="grid size-9 shrink-0 place-items-center rounded-full bg-[#edf6f4] text-[#0f766e]">
-                      <ShieldCheck size={17} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{item}</p>
-                      <p className="mt-1 text-xs text-[#87959c]">
-                        Hace {index + 1} horas · Sistema SIGPI
-                      </p>
-                    </div>
-                    <span className="size-2 rounded-full bg-[#e6b85c]" />
-                  </div>
-                ))}
-              </div>
+              {actividad.isPending && (
+                <p className="mt-6 text-sm text-[#87959c]">
+                  Cargando actividad…
+                </p>
+              )}
+              {actividad.isError && (
+                <p role="alert" className="mt-6 text-sm text-[#b42318]">
+                  No se pudo cargar la actividad reciente.
+                </p>
+              )}
+              {actividad.isSuccess && actividad.data.length === 0 && (
+                <p className="mt-6 text-sm text-[#87959c]">
+                  Todavía no hay actividad que mostrar.
+                </p>
+              )}
+              {actividad.isSuccess && actividad.data.length > 0 && (
+                <ul className="mt-6 divide-y divide-[#edf2f1]">
+                  {actividad.data.map((evento) => (
+                    <li key={evento.id}>
+                      <Link
+                        to={`/solicitudes/${evento.solicitud_id}`}
+                        className="flex items-center gap-4 py-4 hover:bg-[#f7faf9]"
+                      >
+                        <div className="grid size-9 shrink-0 place-items-center rounded-full bg-[#edf6f4] text-[#0f766e]">
+                          <ShieldCheck size={17} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">
+                            {evento.accion} · {evento.folio}
+                          </p>
+                          <p className="mt-1 truncate text-xs text-[#87959c]">
+                            <time dateTime={evento.fecha}>
+                              {haceCuanto(evento.fecha)}
+                            </time>
+                            {' · '}
+                            {evento.autor ?? 'Sistema SIGPI'}
+                            {' · '}
+                            {evento.titulo}
+                          </p>
+                        </div>
+                        {evento.estatus_nuevo && (
+                          <span className="shrink-0 rounded-full bg-[#f8edcf] px-2 py-0.5 text-xs text-[#8a5a12]">
+                            {statusLabel(evento.estatus_nuevo)}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </article>
             <article className="rounded-xl bg-[#123b3a] p-6 text-white">
               <div className="flex items-center justify-between">

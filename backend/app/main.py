@@ -14,6 +14,7 @@ from app.api.routers.clasificador import router as clasificador_router
 from app.api.routers.indicadores import router as indicadores_router
 from app.api.routers.mis_solicitudes import router as mis_solicitudes_router
 from app.api.routers.notificaciones import router as notificaciones_router
+from app.api.routers.panel import router as panel_router
 from app.api.routers.revision import router as revision_router
 from app.api.routers.seguimiento import router as seguimiento_router
 from app.api.routers.sla import router as sla_router
@@ -71,6 +72,7 @@ app.include_router(mis_solicitudes_router)
 app.include_router(revision_router)
 app.include_router(asignaciones_router)
 app.include_router(indicadores_router)
+app.include_router(panel_router)
 app.include_router(bandeja_router)
 app.include_router(clasificador_router)
 
