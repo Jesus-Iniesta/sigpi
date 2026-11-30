@@ -1339,11 +1339,16 @@ export interface components {
     }
     /**
      * UserCreate
-     * @description Fields accepted when provisioning a new account from the directory.
+     * @description Datos que captura el administrador al dar de alta una cuenta (S5-27).
      */
     UserCreate: {
+      /** Full Name */
+      full_name: string
+      /** Email */
+      email: string
+      user_type: components['schemas']['UserType']
       /** Institutional Id */
-      institutional_id: string
+      institutional_id?: string | null
       /** Password */
       password: string
       role: components['schemas']['RoleName']

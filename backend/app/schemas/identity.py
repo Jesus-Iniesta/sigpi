@@ -4,22 +4,55 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.permissions import RoleName
 from app.models.enums import SupportLevel, UserType
 
 
 class UserCreate(BaseModel):
-    """Fields accepted when provisioning a new account from the directory."""
+    """Datos que captura el administrador al dar de alta una cuenta (S5-27).
+
+    El alta ya no depende del directorio institucional: nombre, correo y tipo se
+    capturan en SIGPI. La cuenta institucional es opcional; si no se envía, el
+    servicio la genera a partir del correo.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
-    institutional_id: str = Field(min_length=1, max_length=80)
+    full_name: str = Field(min_length=1, max_length=180)
+    email: str = Field(min_length=3, max_length=254)
+    user_type: UserType
+    institutional_id: str | None = Field(default=None, min_length=1, max_length=80)
     password: str = Field(min_length=8, max_length=128)
     role: RoleName
     unit_id: uuid.UUID | None = None
     max_load: int | None = Field(default=None, ge=0)
+
+    @field_validator("full_name")
+    @classmethod
+    def _recorta_nombre(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("El nombre completo es obligatorio.")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def _normaliza_correo(cls, value: str) -> str:
+        # El dominio institucional lo valida el servicio, que responde con el
+        # código `non_institutional_email` (HU-10.1).
+        return value.strip().lower()
+
+    @field_validator("institutional_id")
+    @classmethod
+    def _recorta_cuenta(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("La cuenta institucional no puede quedar en blanco.")
+        return value
 
 
 class UserUpdate(BaseModel):

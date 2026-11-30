@@ -24,7 +24,6 @@ from app.core.config import settings
 from app.core.permissions import RoleName
 from app.db.base import Base
 from app.db.session import get_session
-from app.integrations.directory_client import StubDirectoryClient
 from app.main import app as fastapi_app
 from app.models.auditoria import Auditoria
 from app.models.catalog import AreaServicio, Categoria, Especialidad, Turno
@@ -150,7 +149,14 @@ def entorno():
 def _alta_usuario(env: Entorno) -> dict:
     response = env.client.post(
         "/usuarios",
-        json={"institutional_id": KNOWN_ACCOUNT, "password": VALID_PASSWORD, "role": "requester"},
+        json={
+            "full_name": "Ana Martínez Soto",
+            "email": "amartinez@uaemex.mx",
+            "user_type": "academic",
+            "institutional_id": KNOWN_ACCOUNT,
+            "password": VALID_PASSWORD,
+            "role": "requester",
+        },
         headers={"X-Forwarded-For": f"{ADMIN_IP}, 10.0.0.1"},
     )
     assert response.status_code == 201, response.text
@@ -451,9 +457,14 @@ def test_si_falla_la_auditoria_no_se_guarda_el_alta_de_usuario(entorno) -> None:
     usuarios_antes = _contar(entorno.maker, User)
 
     async def caso(session, auditoria):
-        service = UsuarioService(UsuarioRepository(session), StubDirectoryClient(), auditoria)
+        service = UsuarioService(UsuarioRepository(session), auditoria)
         await service.create_user(
-            institutional_id=KNOWN_ACCOUNT, password=VALID_PASSWORD, role=RoleName.REQUESTER
+            full_name="Ana Martínez Soto",
+            email="amartinez@uaemex.mx",
+            user_type=UserType.ACADEMIC,
+            institutional_id=KNOWN_ACCOUNT,
+            password=VALID_PASSWORD,
+            role=RoleName.REQUESTER,
         )
 
     _con_auditoria_que_falla(entorno.maker, caso)
@@ -466,7 +477,7 @@ def test_si_falla_la_auditoria_no_se_guarda_la_desactivacion(entorno) -> None:
     user = _alta_usuario(entorno)
 
     async def caso(session, auditoria):
-        service = UsuarioService(UsuarioRepository(session), StubDirectoryClient(), auditoria)
+        service = UsuarioService(UsuarioRepository(session), auditoria)
         await service.deactivate_user(uuid.UUID(user["id"]))
 
     _con_auditoria_que_falla(entorno.maker, caso)

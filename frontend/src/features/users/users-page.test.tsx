@@ -46,6 +46,17 @@ async function abrirFormularioDeAlta() {
   return user
 }
 
+async function escribirDatosBasicos(
+  user: ReturnType<typeof userEvent.setup>,
+  { nombre = 'Rosa Elena Vázquez Mora', correo = 'rvazquez@uaemex.mx' } = {},
+) {
+  await user.type(
+    screen.getByPlaceholderText('Ej. Rosa Elena Vázquez Mora'),
+    nombre,
+  )
+  await user.type(screen.getByPlaceholderText('usuario@uaemex.mx'), correo)
+}
+
 async function escribirContrasena(
   user: ReturnType<typeof userEvent.setup>,
   valor = 'Prueba1234',
@@ -53,7 +64,7 @@ async function escribirContrasena(
   await user.type(screen.getByPlaceholderText('Mínimo 8 caracteres'), valor)
 }
 
-describe('UsersPage: alta de cuentas (S2-06, HU-10.1)', () => {
+describe('UsersPage: alta de cuentas (S2-06, S5-27, HU-10.1)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
   })
@@ -78,23 +89,32 @@ describe('UsersPage: alta de cuentas (S2-06, HU-10.1)', () => {
     ).toBeInTheDocument()
   })
 
-  it('alta válida: envía la cuenta, cierra el formulario y recarga la lista', async () => {
+  it('alta válida sin cuenta institucional: envía los datos capturados, cierra el formulario y recarga la lista', async () => {
     getUsersMock.mockResolvedValueOnce([]).mockResolvedValue([ana])
     createUserMock.mockResolvedValue(ana)
     renderPage()
     await screen.findByText('No hay usuarios que mostrar')
 
     const user = await abrirFormularioDeAlta()
-    await user.type(
-      screen.getByPlaceholderText('Ej. uaem2026001'),
-      'uaem2026001',
+    expect(
+      screen.queryByText(/directorio institucional/i),
+    ).not.toBeInTheDocument()
+    await escribirDatosBasicos(user, {
+      nombre: '  Rosa Elena Vázquez Mora ',
+      correo: 'RVazquez@UAEMEX.mx',
+    })
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Tipo de usuario' }),
+      'student',
     )
     await escribirContrasena(user)
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(createUserMock).toHaveBeenCalledTimes(1))
     expect(createUserMock.mock.calls[0][0]).toEqual({
-      institutional_id: 'uaem2026001',
+      full_name: 'Rosa Elena Vázquez Mora',
+      email: 'rvazquez@uaemex.mx',
+      user_type: 'student',
       password: 'Prueba1234',
       role: 'requester',
       max_load: null,
@@ -112,10 +132,7 @@ describe('UsersPage: alta de cuentas (S2-06, HU-10.1)', () => {
     await screen.findByText('No hay usuarios que mostrar')
 
     const user = await abrirFormularioDeAlta()
-    await user.type(
-      screen.getByPlaceholderText('Ej. uaem2026001'),
-      'uaem2026001',
-    )
+    await escribirDatosBasicos(user)
     await user.type(screen.getByPlaceholderText('Sin límite'), '5')
     await escribirContrasena(user)
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -124,31 +141,44 @@ describe('UsersPage: alta de cuentas (S2-06, HU-10.1)', () => {
     expect(createUserMock.mock.calls[0][0]).toMatchObject({ max_load: 5 })
   })
 
-  it('cuenta no reconocida: muestra el mensaje del directorio y conserva el formulario', async () => {
+  it('correo ya registrado: muestra el mensaje del backend y conserva el formulario', async () => {
     getUsersMock.mockResolvedValue([])
     createUserMock.mockRejectedValue(
-      new Error(
-        'El directorio institucional no reconoce la cuenta cuenta-inexistente.',
-      ),
+      new Error('Ya existe una cuenta con el correo rvazquez@uaemex.mx.'),
     )
     renderPage()
     await screen.findByText('No hay usuarios que mostrar')
 
     const user = await abrirFormularioDeAlta()
-    await user.type(
-      screen.getByPlaceholderText('Ej. uaem2026001'),
-      'cuenta-inexistente',
-    )
+    await escribirDatosBasicos(user)
     await escribirContrasena(user)
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(
-      await screen.findByText(/no reconoce la cuenta cuenta-inexistente/),
+      await screen.findByText(/Ya existe una cuenta con el correo/),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Nuevo usuario' }),
     ).toBeInTheDocument()
     expect(getUsersMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('un correo no institucional no envía el alta y explica el motivo', async () => {
+    getUsersMock.mockResolvedValue([])
+    renderPage()
+    await screen.findByText('No hay usuarios que mostrar')
+
+    const user = await abrirFormularioDeAlta()
+    await escribirDatosBasicos(user, { correo: 'rosa@gmail.com' })
+    await escribirContrasena(user)
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(
+      await screen.findByText(
+        'El correo debe ser institucional (@uaemex.mx o @alumno.uaemex.mx).',
+      ),
+    ).toBeInTheDocument()
+    expect(createUserMock).not.toHaveBeenCalled()
   })
 
   it('el formulario de alta pide la contraseña', async () => {
@@ -170,10 +200,7 @@ describe('UsersPage: alta de cuentas (S2-06, HU-10.1)', () => {
     await screen.findByText('No hay usuarios que mostrar')
 
     const user = await abrirFormularioDeAlta()
-    await user.type(
-      screen.getByPlaceholderText('Ej. uaem2026001'),
-      'uaem2026001',
-    )
+    await escribirDatosBasicos(user)
     await escribirContrasena(user, 'corta')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 

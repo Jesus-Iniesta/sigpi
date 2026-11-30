@@ -15,6 +15,7 @@ import {
   type UserRole,
   updateUser,
 } from '@/api/usuarios'
+import type { UserType } from '@/api/types'
 import { Button } from '@/shared/ui/button'
 import { getErrorMessage } from '@/shared/lib/error-messages'
 
@@ -32,15 +33,34 @@ const roleLabels = Object.fromEntries(
   roles.map((role) => [role.value, role.label]),
 ) as Record<UserRole, string>
 
+const userTypes: { value: UserType; label: string }[] = [
+  { value: 'student', label: 'Alumno' },
+  { value: 'academic', label: 'Académico' },
+  { value: 'administrative', label: 'Administrativo' },
+  { value: 'technical', label: 'Técnico' },
+]
+
+// Mismos dominios que acepta el backend (`is_institutional_email`).
+const INSTITUTIONAL_EMAIL =
+  /^[A-Za-z0-9._%+-]+@(uaemex\.mx|alumno\.uaemex\.mx)$/i
+
+function isInstitutionalEmail(email: string) {
+  return INSTITUTIONAL_EMAIL.test(email.trim())
+}
+
 type UserForm = {
-  institutional_id: string
+  full_name: string
+  email: string
+  user_type: UserType
   password: string
   role: UserRole
   max_load: string
 }
 
 const emptyForm: UserForm = {
-  institutional_id: '',
+  full_name: '',
+  email: '',
+  user_type: 'academic',
   password: '',
   role: 'requester',
   max_load: '',
@@ -61,20 +81,54 @@ function UserFormFields({
     <div className="space-y-4">
       {!editing && (
         <label className="block text-sm font-medium text-[#334155]">
-          Cuenta institucional
+          Nombre completo
           <input
             required
-            value={form.institutional_id}
-            onChange={(event) =>
-              onChange('institutional_id', event.target.value)
-            }
-            placeholder="Ej. uaem2026001"
+            maxLength={180}
+            autoComplete="off"
+            value={form.full_name}
+            onChange={(event) => onChange('full_name', event.target.value)}
+            placeholder="Ej. Rosa Elena Vázquez Mora"
+            className="mt-1.5 h-10 w-full rounded-lg border border-[#dce6e4] bg-[#fafcfc] px-3 outline-none focus:border-[#0f766e]"
+            disabled={disabled}
+          />
+        </label>
+      )}
+      {!editing && (
+        <label className="block text-sm font-medium text-[#334155]">
+          Correo institucional
+          <input
+            required
+            type="email"
+            maxLength={254}
+            autoComplete="off"
+            value={form.email}
+            onChange={(event) => onChange('email', event.target.value)}
+            placeholder="usuario@uaemex.mx"
             className="mt-1.5 h-10 w-full rounded-lg border border-[#dce6e4] bg-[#fafcfc] px-3 outline-none focus:border-[#0f766e]"
             disabled={disabled}
           />
           <span className="mt-1 block text-xs font-normal text-[#87959c]">
-            Se validará contra el directorio institucional.
+            Con este correo iniciará sesión. Solo @uaemex.mx o
+            @alumno.uaemex.mx.
           </span>
+        </label>
+      )}
+      {!editing && (
+        <label className="block text-sm font-medium text-[#334155]">
+          Tipo de usuario
+          <select
+            value={form.user_type}
+            onChange={(event) => onChange('user_type', event.target.value)}
+            className="mt-1.5 h-10 w-full rounded-lg border border-[#dce6e4] bg-[#fafcfc] px-3 outline-none focus:border-[#0f766e]"
+            disabled={disabled}
+          >
+            {userTypes.map((type) => (
+              <option key={type.value} value={type.value}>
+                {type.label}
+              </option>
+            ))}
+          </select>
         </label>
       )}
       {!editing && (
@@ -204,7 +258,9 @@ export function UsersPage() {
   const openEditForm = (user: User) => {
     setEditingUser(user)
     setForm({
-      institutional_id: user.institutional_id,
+      full_name: user.full_name,
+      email: user.email,
+      user_type: user.user_type,
       password: '',
       role: user.roles[0] ?? 'requester',
       max_load: user.max_load?.toString() ?? '',
@@ -238,13 +294,27 @@ export function UsersPage() {
       return
     }
 
+    if (!form.full_name.trim()) {
+      setFormError('Escribe el nombre completo.')
+      return
+    }
+
+    if (!isInstitutionalEmail(form.email)) {
+      setFormError(
+        'El correo debe ser institucional (@uaemex.mx o @alumno.uaemex.mx).',
+      )
+      return
+    }
+
     if (form.password.length < 8) {
       setFormError('La contraseña debe tener al menos 8 caracteres.')
       return
     }
 
     createMutation.mutate({
-      institutional_id: form.institutional_id.trim(),
+      full_name: form.full_name.trim(),
+      email: form.email.trim().toLowerCase(),
+      user_type: form.user_type,
       password: form.password,
       role: form.role,
       max_load: maxLoad,

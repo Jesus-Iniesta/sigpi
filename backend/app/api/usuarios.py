@@ -13,8 +13,6 @@ from app.api.dependencies import (
 )
 from app.core.permissions import Permission
 from app.db.session import get_session
-from app.domain.directory import DirectoryClient
-from app.integrations.directory_client import StubDirectoryClient
 from app.repositories.auditoria_repository import AuditoriaRepository
 from app.repositories.usuario_repository import UsuarioRepository
 from app.schemas.identity import UserCreate, UserRead, UserUpdate
@@ -22,25 +20,17 @@ from app.services.auditoria_service import AuditoriaService
 from app.services.usuario_service import (
     DuplicateUserError,
     RoleNotConfiguredError,
-    UnknownDirectoryAccountError,
     UsuarioService,
 )
 
 router = APIRouter(prefix="/usuarios", tags=["usuarios"])
 
 
-def get_directory_client() -> DirectoryClient:
-    # El directorio solo aporta los datos de la cuenta al darla de alta; el acceso
-    # lo valida SIGPI con sus propias credenciales (S3-03).
-    return StubDirectoryClient()
-
-
-def get_usuario_service(
-    session: AsyncSession = Depends(get_session),
-    directory: DirectoryClient = Depends(get_directory_client),
-) -> UsuarioService:
+def get_usuario_service(session: AsyncSession = Depends(get_session)) -> UsuarioService:
+    # El alta usa los datos que captura el administrador; ya no consulta el
+    # directorio institucional (S5-27).
     return UsuarioService(
-        UsuarioRepository(session), directory, AuditoriaService(AuditoriaRepository(session))
+        UsuarioRepository(session), AuditoriaService(AuditoriaRepository(session))
     )
 
 
@@ -61,6 +51,9 @@ async def create_user(
 ) -> UserRead:
     try:
         return await service.create_user(
+            full_name=payload.full_name,
+            email=payload.email,
+            user_type=payload.user_type,
             institutional_id=payload.institutional_id,
             password=payload.password,
             role=payload.role,
@@ -68,8 +61,6 @@ async def create_user(
             max_load=payload.max_load,
             contexto=contexto,
         )
-    except UnknownDirectoryAccountError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except DuplicateUserError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except RoleNotConfiguredError as exc:

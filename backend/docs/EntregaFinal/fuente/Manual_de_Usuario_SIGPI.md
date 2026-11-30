@@ -471,10 +471,14 @@ cuántas cuentas activas y administradores hay.
 ![Pantalla «Usuarios».](img/adm-01-usuarios.png)
 
 - **Buscar:** escribe nombre, correo o cuenta en el buscador.
-- **Nuevo usuario:** captura la **Cuenta institucional** (por ejemplo `uaem2026001`, se
-  valida contra el directorio), la **Contraseña** (mínimo 8 caracteres) y el **Rol**
-  (*Administrador*, *Gestor de servicios*, *Agente de soporte*, *Clasificador*, *Gestor de
-  conocimiento*, *Auditor* o *Solicitante*), y pulsa **Guardar**.
+- **Nuevo usuario:** captura el **Nombre completo**, el **Correo institucional**
+  (solo `@uaemex.mx` o `@alumno.uaemex.mx`; con él iniciará sesión), el **Tipo de usuario**
+  (*Alumno*, *Académico*, *Administrativo* o *Técnico*), la **Contraseña** (mínimo 8
+  caracteres) y el **Rol** (*Administrador*, *Gestor de servicios*, *Agente de soporte*,
+  *Clasificador*, *Gestor de conocimiento*, *Auditor* o *Solicitante*), y pulsa **Guardar**.
+  La persona no necesita estar en el directorio institucional y no hay que escribir su
+  cuenta: SIGPI la genera a partir del correo (`rvazquez@uaemex.mx` queda como `rvazquez`;
+  si ya existe, `rvazquez-2`). Si el correo ya tiene cuenta, SIGPI lo avisa y no crea otra.
 - **Editar:** cambia el rol o los datos de una cuenta.
 - **Desactivar:** el botón junto a **Editar** permite desactivar una cuenta después de confirmarlo.
   La cuenta no se borra: queda en la auditoría.
