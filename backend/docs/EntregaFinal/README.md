@@ -9,6 +9,7 @@ del proyecto.
 | [Manual técnico](Manual_Tecnico_SIGPI.pdf) | Requerimientos implementados en cada sprint, arquitectura y diagramas, API, despliegue, pruebas, riesgos y tablero Kanban de los cinco sprints |
 | [Documentación general del Sprint 5](Documentacion_General_Sprint_5_SIGPI.pdf) | Objetivo, planeación, lo construido, pull requests, pruebas y aceptación, entregables, velocidad, riesgos y pendientes del último sprint |
 | [Guía de la IA para programadores](Guia_IA_SIGPI.pdf) ([Markdown](fuente/Guia_IA_SIGPI.md)) | Cómo funciona el clasificador automático de solicitudes: recorrido en el alta, modelo Naive Bayes y reglas, datos, métricas, umbral y revisión, reentrenamiento, configuración y recetas para modificarlo |
+| [Presentación ejecutiva final](Presentacion_Ejecutiva_SIGPI.pptx) | 13 diapositivas en PowerPoint para la presentación final: problema, solución, metodología, arquitectura, alcance, calidad, clasificador, velocidad, demostración, deuda, lecciones y siguientes pasos. Cada diapositiva lleva en las notas lo que se dice |
 
 ## Fuentes y regeneración
 
