@@ -24,6 +24,7 @@ DOCUMENTOS = {
     "Manual_de_Usuario_SIGPI": "Manual de usuario",
     "Manual_Tecnico_SIGPI": "Manual técnico",
     "Documentacion_General_Sprint_5_SIGPI": "Documentación general del Sprint 5",
+    "Guia_IA_SIGPI": "Guía de la IA para programadores",
 }
 
 PORTADA = """
